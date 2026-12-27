@@ -41,13 +41,13 @@ export default function ReportsPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Chrome (kone &amp; mobiili)</td>
-              <td>Tarkista versio</td>
+              <td>Zen Browser (kone)</td>
+              <td>1.28b (64-bit), Firefox 162.0.2</td>
               <td>Kaikki näkymät toimivat normaalisti.</td>
             </tr>
             <tr>
-              <td>Firefox (kone &amp; mobiili)</td>
-              <td>Tarkista versio</td>
+              <td>Google Chrome (Android)</td>
+              <td>159.0.8154.112</td>
               <td>Kaikki näkymät toimivat normaalisti.</td>
             </tr>
             <tr>
@@ -105,14 +105,15 @@ export default function ReportsPage() {
 
       <h3>Yhteenveto</h3>
       <p>
-        Sivusto toimi testeissä odotetusti sekä tietokoneella että puhelimella
-        Chromessa ja Firefoxissa. PageSpeed Insightsin mukaan suorituskyky,
-        saavutettavuus ja parhaat käytännöt saivat täydet 100 pistettä molemmilla
-        laitetyypeillä, eikä sivustolla ole asettelun heilumista (CLS 0) tai
-        viivettä pääsäikeessä (TBT 0 ms). Pieninä kehityskohteina raportti nosti
-        esiin käyttämättömän JavaScriptin määrän (noin 246 KiB mobiililla / 189
-        KiB desktopilla React- ja Firebase-paketista johtuen) sekä puuttuvan
-        meta-kuvauksen, jonka takia SEO-pisteet olivat 90.
+        Sivusto toimi testeissä odotetusti tietokoneella Firefox-pohjaisessa
+        Zen-selaimessa sekä Android-puhelimella Chromessa. PageSpeed Insightsin
+        mukaan suorituskyky, saavutettavuus ja parhaat käytännöt saivat täydet
+        100 pistettä molemmilla laitetyypeillä, eikä sivustolla ole asettelun
+        heilumista (CLS 0) tai viivettä pääsäikeessä (TBT 0 ms). Pieninä
+        kehityskohteina raportti nosti esiin käyttämättömän JavaScriptin määrän
+        (noin 246 KiB mobiililla / 189 KiB desktopilla React- ja
+        Firebase-paketista johtuen) sekä puuttuvan meta-kuvauksen, jonka takia
+        SEO-pisteet olivat 90.
       </p>
     </section>
   );
