@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { loginWithEmail } from "./authService";
 
 const LoginForm = () => {
@@ -25,8 +25,9 @@ const LoginForm = () => {
     <form onSubmit={handleSubmit} style={{ maxWidth: "300px", margin: "20px auto", textAlign: "left" }}>
       <h2>Kirjaudu sisään</h2>
       <div style={{ marginBottom: "10px" }}>
-        <label style={{ display: "block", marginBottom: "4px" }}>Sähköposti</label>
+        <label htmlFor="login-email" className="field-label">Sähköposti</label>
         <input
+          id="login-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -35,8 +36,9 @@ const LoginForm = () => {
         />
       </div>
       <div style={{ marginBottom: "10px" }}>
-        <label style={{ display: "block", marginBottom: "4px" }}>Salasana</label>
+        <label htmlFor="login-password" className="field-label">Salasana</label>
         <input
+          id="login-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -44,7 +46,7 @@ const LoginForm = () => {
           style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
         />
       </div>
-      {error && <p style={{ color: "red", fontSize: "0.9rem" }}>{error}</p>}
+      {error && <p className="field-error" role="alert">{error}</p>}
       <button type="submit" disabled={loading} style={{ padding: "10px", width: "100%", cursor: "pointer" }}>
         {loading ? "Kirjaudutaan..." : "Kirjaudu"}
       </button>

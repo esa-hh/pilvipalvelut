@@ -1,5 +1,8 @@
 import { saveSession, getSession } from "./gameSessionService";
 
+const roundToTwo = (value) =>
+  Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
 export async function resetGame() {
   const session = await getSession();
   if (!session) return;
@@ -67,13 +70,13 @@ export async function submitGuess(uid, guess) {
   };
 
   if (allGuessed) {
-    const correctPrice = session.currentProduct.price;
+    const correctPrice = Number(session.currentProduct.price);
     const playersWithScores = updatedPlayers.map((player) => {
-      const difference = Math.abs((player.guess ?? 0) - correctPrice);
-      const points = Math.max(0, 100 - difference);
+      const difference = roundToTwo(Math.abs((player.guess ?? 0) - correctPrice));
+      const points = roundToTwo(Math.max(0, 100 - difference));
       return {
         ...player,
-        score: player.score + points,
+        score: roundToTwo((player.score ?? 0) + points),
       };
     });
 
@@ -116,6 +119,9 @@ export async function nextRound() {
 
 async function fetchRandomProduct() {
   const res = await fetch("https://dummyjson.com/products");
+  if (!res.ok) {
+    throw new Error("Tuotteiden hakeminen epäonnistui.");
+  }
   const data = await res.json();
   const products = data.products;
   const randomIndex = Math.floor(Math.random() * products.length);

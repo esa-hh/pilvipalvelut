@@ -1,5 +1,3 @@
-import React from "react";
-
 export function RoundResult({ players, correctPrice, onNextRound }) {
   const sortedPlayers = [...players].sort((a, b) => {
     const aDiff = Math.abs((a.guess ?? 0) - correctPrice);
@@ -8,15 +6,15 @@ export function RoundResult({ players, correctPrice, onNextRound }) {
   });
 
   return (
-    <div className="result-card" style={{ marginTop: "20px", padding: "15px", border: "1px solid #ccc", borderRadius: "8px" }}>
+    <div className="result-card card">
       <h2>Kierroksen tulos</h2>
-      <p>Oikea hinta: <strong>{correctPrice} €</strong></p>
+      <p>Oikea hinta: <strong>{Number(correctPrice).toFixed(2)} €</strong></p>
       <ul style={{ listStyle: "none", padding: 0 }}>
         {sortedPlayers.map((player) => (
           <li key={player.uid} style={{ margin: "8px 0" }}>
-            <strong>{player.codename}</strong>: {player.guess} € — ero{" "}
-            {Math.abs((player.guess ?? 0) - correctPrice)} € — pisteet{" "}
-            <strong>{player.score}</strong>
+            <strong>{player.codename}</strong>: {Number(player.guess ?? 0).toFixed(2)} € — ero{" "}
+            {Math.abs((player.guess ?? 0) - correctPrice).toFixed(2)} € — pisteet{" "}
+            <strong>{Number(player.score ?? 0).toFixed(2)}</strong>
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { RoundResult } from "./RoundResult";
 
 export function QuizForm({
@@ -17,6 +17,14 @@ export function QuizForm({
     return <p>Odotetaan tuotetta...</p>;
   }
 
+  if (!currentPlayer) {
+    return (
+      <div className="card">
+        <p>Et ole mukana tällä kierroksella (seuraat peliä katsojana).</p>
+      </div>
+    );
+  }
+
   if (correctPrice !== null) {
     return (
       <RoundResult
@@ -28,7 +36,7 @@ export function QuizForm({
   }
 
   return (
-    <div className="quiz-card" style={{ marginTop: "20px", padding: "20px", border: "1px solid #ddd", borderRadius: "8px" }}>
+    <div className="quiz-card card">
       <h2>Arvaa tuotteen hinta</h2>
       <p>Tuote: <strong>{currentProduct.title}</strong></p>
       {currentProduct.thumbnail && (
@@ -41,8 +49,8 @@ export function QuizForm({
       )}
 
       {hasGuessed ? (
-        <p style={{ color: "#0070f3", fontWeight: "bold" }}>
-          Olet lähettänyt arvauksen: {currentPlayer?.guess} € (odotetaan muita)
+        <p className="info-text">
+          Olet lähettänyt arvauksen: {Number(currentPlayer?.guess).toFixed(2)} € (odotetaan muita)
         </p>
       ) : (
         <form
@@ -52,13 +60,17 @@ export function QuizForm({
             setGuess("");
           }}
         >
+          <label htmlFor="guess-input" className="field-label">
+            Arvaa hinta (€)
+          </label>
           <input
+            id="guess-input"
             type="number"
             min="0"
             step="0.01"
             value={guess}
             onChange={(event) => setGuess(event.target.value)}
-            placeholder="Arvaa hinta (€)"
+            placeholder="esim. 19.99"
             required
             style={{ padding: "8px", marginRight: "10px", width: "150px" }}
           />

@@ -1,5 +1,3 @@
-import React from "react";
-
 function getConsent() {
   const value = localStorage.getItem("consent");
   if (value === null) return null;
@@ -31,9 +29,9 @@ export default function ConsentBanner() {
         left: 0,
         right: 0,
         padding: "1rem",
-        backgroundColor: "#f5f5f5",
-        color: "#333",
-        borderTop: "1px solid #ccc",
+        backgroundColor: "var(--surface)",
+        color: "var(--surface-text)",
+        borderTop: "1px solid var(--border)",
         zIndex: 1000,
         textAlign: "center",
       }}

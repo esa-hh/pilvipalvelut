@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import LoginForm from "./LoginForm";
 import ConsentBanner from "./components/ConsentBanner";
@@ -16,10 +16,17 @@ import {
   nextRound,
 } from "./gameController";
 
+const statusLabels = {
+  waiting: "Odotetaan pelaajia",
+  playing: "Peli käynnissä",
+  finished: "Peli päättynyt",
+};
+
 function App() {
   const [session, setSession] = useState(null);
   const [codename, setCodename] = useState("");
   const [user, setUser] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
 
   const { trackEvent } = useCloudflareAnalytics();
   const initialReferrer = useRef(document.referrer || "direct");
@@ -39,7 +46,11 @@ function App() {
         setUser(null);
         setCodename("");
         setSession(null);
-        if (unsubscribeSession) unsubscribeSession();
+        setErrorMessage(null);
+        if (unsubscribeSession) {
+          unsubscribeSession();
+          unsubscribeSession = null;
+        }
         return;
       }
 
@@ -47,7 +58,12 @@ function App() {
       const name = getOrCreateCodename(firebaseUser.uid);
       setCodename(name);
 
-      await createSession();
+      try {
+        await createSession();
+      } catch (err) {
+        setErrorMessage(err?.message || "Pelisession luonti epäonnistui.");
+        return;
+      }
 
       try {
         await joinSession({
@@ -56,10 +72,14 @@ function App() {
           score: 0,
           guess: null,
         });
+        setErrorMessage(null);
       } catch (err) {
-        console.error("Liittyminen epäonnistui:", err);
+        setErrorMessage(err?.message || "Pelisessioon liittyminen epäonnistui.");
       }
 
+      if (unsubscribeSession) {
+        unsubscribeSession();
+      }
       unsubscribeSession = subscribeSession((updatedSession) => {
         setSession(updatedSession);
       });
@@ -73,57 +93,71 @@ function App() {
 
   async function handleStartGame() {
     if (!session) return;
+    setErrorMessage(null);
     try {
       await startGameIfPossible(session);
     } catch (err) {
-      alert(err.message);
+      setErrorMessage(err?.message || "Pelin aloitus epäonnistui.");
     }
   }
 
   async function handleClearPlayers() {
     if (!confirm("Poistetaanko kaikki pelaajat?")) return;
+    setErrorMessage(null);
     try {
       await clearPlayers();
     } catch (err) {
-      console.error("Clear players failed:", err);
+      setErrorMessage(err?.message || "Pelaajien tyhjennys epäonnistui.");
     }
   }
 
   async function handleSubmitGuess(guess) {
     if (!user) return;
+    setErrorMessage(null);
     try {
       await submitGuess(user.uid, guess);
     } catch (err) {
-      console.error(err);
+      setErrorMessage(err?.message || "Arvauksen lähettäminen epäonnistui.");
     }
   }
 
   async function handleNextRound() {
+    setErrorMessage(null);
     try {
       await nextRound();
     } catch (err) {
-      console.error(err);
+      setErrorMessage(err?.message || "Seuraavaan kierrokseen siirtyminen epäonnistui.");
     }
   }
 
   async function handleResetGame() {
+    setErrorMessage(null);
     try {
       await resetGame();
     } catch (err) {
-      console.error("Reset failed:", err);
+      setErrorMessage(err?.message || "Pelin nollaus epäonnistui.");
     }
   }
 
   return (
-    <div style={{ maxWidth: "600px", margin: "40px auto", textAlign: "center", fontFamily: "sans-serif" }}>
+    <div style={{ maxWidth: "600px", margin: "40px auto", padding: "0 16px", boxSizing: "border-box", textAlign: "center" }}>
       <h1>🎮 Moninpelinä toimiva Hintavisa</h1>
       <ConsentBanner />
 
-      <div style={{ marginBottom: "20px", padding: "15px", background: "#f5f5f5", borderRadius: "8px" }}>
+      {errorMessage && (
+        <div className="alert-error" role="alert">
+          <span>{errorMessage}</span>
+          <button type="button" onClick={() => setErrorMessage(null)}>
+            Sulje
+          </button>
+        </div>
+      )}
+
+      <div className="card">
         {user ? (
           <>
             <p>👋 Tervetuloa, <strong>{codename}</strong></p>
-            <button onClick={logout} style={{ padding: "6px 12px", cursor: "pointer" }}>
+            <button onClick={logout} style={{ padding: "6px 12px", cursor: "pointer", marginTop: "8px" }}>
               Kirjaudu ulos
             </button>
           </>
@@ -142,14 +176,14 @@ function App() {
           ) : (
             <>
               <h2>Sessio: {session.sessionName}</h2>
-              <p>Tila: <strong>{session.status}</strong></p>
+              <p>Tila: <strong>{statusLabels[session.status] ?? session.status}</strong></p>
               <p>Kierros: {session.currentRound} / {session.maxRounds}</p>
 
               <h3>Pelaajat ({session.players.length} / 4)</h3>
               <ul style={{ listStyle: "none", padding: 0 }}>
                 {session.players.map((player) => (
                   <li key={player.uid} style={{ margin: "4px 0" }}>
-                    <strong>{player.codename}</strong> — pisteet: {player.score}
+                    <strong>{player.codename}</strong> — pisteet: {Number(player.score ?? 0).toFixed(2)}
                     {player.guess !== null && " (Arvaus lähetetty ✓)"}
                   </li>
                 ))}
@@ -184,10 +218,10 @@ function App() {
               )}
 
               {session.status === "finished" && (
-                <div style={{ marginTop: "20px", padding: "20px", background: "#e6fffa", borderRadius: "8px" }}>
+                <div className="card card-success">
                   <h2>🏆 Peli päättyi!</h2>
                   <p>Voittaja: <strong>{session.winnerCodename}</strong></p>
-                  <button onClick={handleResetGame} style={{ padding: "10px 20px", cursor: "pointer" }}>
+                  <button onClick={handleResetGame} style={{ padding: "10px 20px", cursor: "pointer", marginTop: "10px" }}>
                     Aloita alusta
                   </button>
                 </div>
