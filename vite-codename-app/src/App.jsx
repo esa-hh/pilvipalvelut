@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import "./App.css";
 import LoginForm from "./LoginForm";
 import ConsentBanner from "./components/ConsentBanner";
+import ProductCatalog from "./components/ProductCatalog";
+import ReportsPage from "./components/ReportsPage";
 import { useCloudflareAnalytics } from "./useCloudflareAnalytics";
 import { auth, logout } from "./authService";
 import { onAuthStateChanged } from "firebase/auth";
@@ -23,6 +24,7 @@ const statusLabels = {
 };
 
 function App() {
+  const [activeTab, setActiveTab] = useState("visa");
   const [session, setSession] = useState(null);
   const [codename, setCodename] = useState("");
   const [user, setUser] = useState(null);
@@ -140,96 +142,159 @@ function App() {
   }
 
   return (
-    <div style={{ maxWidth: "600px", margin: "40px auto", padding: "0 16px", boxSizing: "border-box", textAlign: "center" }}>
-      <h1>🎮 Moninpelinä toimiva Hintavisa</h1>
+    <div className="app-shell">
+      <header>
+        <h1>Hintavisa</h1>
+        <p className="subtitle">Läppärit, tabletit ja puhelimet</p>
+
+        <nav className="main-nav" aria-label="Päävalikko">
+          <button
+            type="button"
+            className={activeTab === "visa" ? "nav-btn active" : "nav-btn"}
+            aria-current={activeTab === "visa" ? "page" : undefined}
+            onClick={() => setActiveTab("visa")}
+          >
+            Peli
+          </button>
+          <button
+            type="button"
+            className={activeTab === "tuotteet" ? "nav-btn active" : "nav-btn"}
+            aria-current={activeTab === "tuotteet" ? "page" : undefined}
+            onClick={() => setActiveTab("tuotteet")}
+          >
+            Laitteet
+          </button>
+          <button
+            type="button"
+            className={activeTab === "raportit" ? "nav-btn active" : "nav-btn"}
+            aria-current={activeTab === "raportit" ? "page" : undefined}
+            onClick={() => setActiveTab("raportit")}
+          >
+            Raportit
+          </button>
+        </nav>
+      </header>
+
       <ConsentBanner />
 
-      {errorMessage && (
-        <div className="alert-error" role="alert">
-          <span>{errorMessage}</span>
-          <button type="button" onClick={() => setErrorMessage(null)}>
-            Sulje
-          </button>
-        </div>
-      )}
-
-      <div className="card">
-        {user ? (
-          <>
-            <p>👋 Tervetuloa, <strong>{codename}</strong></p>
-            <button onClick={logout} style={{ padding: "6px 12px", cursor: "pointer", marginTop: "8px" }}>
-              Kirjaudu ulos
+      <main className="main-content">
+        {errorMessage && (
+          <div className="alert-error" role="alert">
+            <span>{errorMessage}</span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setErrorMessage(null)}
+            >
+              Sulje
             </button>
-          </>
-        ) : (
-          <>
-            <p>Kirjaudu sisään pelataksesi.</p>
-            <LoginForm />
-          </>
+          </div>
         )}
-      </div>
 
-      {user && (
-        <div>
-          {!session ? (
-            <p>Ladataan pelisessiota...</p>
-          ) : (
-            <>
-              <h2>Sessio: {session.sessionName}</h2>
-              <p>Tila: <strong>{statusLabels[session.status] ?? session.status}</strong></p>
-              <p>Kierros: {session.currentRound} / {session.maxRounds}</p>
-
-              <h3>Pelaajat ({session.players.length} / 4)</h3>
-              <ul style={{ listStyle: "none", padding: 0 }}>
-                {session.players.map((player) => (
-                  <li key={player.uid} style={{ margin: "4px 0" }}>
-                    <strong>{player.codename}</strong> — pisteet: {Number(player.score ?? 0).toFixed(2)}
-                    {player.guess !== null && " (Arvaus lähetetty ✓)"}
-                  </li>
-                ))}
-              </ul>
-
-              {session.status === "waiting" && (
-                <div style={{ marginTop: "20px" }}>
-                  <p>Odotetaan pelaajia. Peli alkaa, kun mukana on vähintään 2 pelaajaa.</p>
-                  <button onClick={handleClearPlayers} style={{ marginRight: "10px", padding: "8px 14px", cursor: "pointer" }}>
-                    Tyhjennä pelaajat
-                  </button>
+        {activeTab === "visa" && (
+          <div className="quiz-layout">
+            <div className="card">
+              {user ? (
+                <>
+                  <p>
+                    Kirjautuneena: <strong>{codename}</strong>
+                  </p>
                   <button
                     type="button"
-                    onClick={handleStartGame}
-                    disabled={session.players.length < 2}
-                    style={{ padding: "8px 14px", cursor: session.players.length >= 2 ? "pointer" : "not-allowed" }}
+                    onClick={logout}
+                    style={{ marginTop: "10px" }}
                   >
-                    Aloita peli
+                    Kirjaudu ulos
                   </button>
-                </div>
+                </>
+              ) : (
+                <>
+                  <p>Kirjaudu sisään pelataksesi.</p>
+                  <LoginForm />
+                </>
               )}
+            </div>
 
-              {session.status === "playing" && (
-                <QuizForm
-                  players={session.players}
-                  currentUserId={user.uid}
-                  onSubmitGuess={handleSubmitGuess}
-                  currentProduct={session.currentProduct}
-                  correctPrice={session.correctPrice}
-                  onNextRound={handleNextRound}
-                />
-              )}
+            {user && (
+              <div>
+                {!session ? (
+                  <p>Ladataan pelisessiota...</p>
+                ) : (
+                  <>
+                    <h2>{session.sessionName}</h2>
+                    <p>
+                      Tila: <strong>{statusLabels[session.status] ?? session.status}</strong>
+                    </p>
+                    <p>
+                      Kierros: {session.currentRound} / {session.maxRounds}
+                    </p>
 
-              {session.status === "finished" && (
-                <div className="card card-success">
-                  <h2>🏆 Peli päättyi!</h2>
-                  <p>Voittaja: <strong>{session.winnerCodename}</strong></p>
-                  <button onClick={handleResetGame} style={{ padding: "10px 20px", cursor: "pointer", marginTop: "10px" }}>
-                    Aloita alusta
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+                    <h3>Pelaajat ({session.players.length} / 4)</h3>
+                    <ul className="player-list">
+                      {session.players.map((player) => (
+                        <li key={player.uid}>
+                          <strong>{player.codename}</strong>: {Number(player.score ?? 0).toFixed(2)} p
+                          {player.guess !== null && " (arvattu)"}
+                        </li>
+                      ))}
+                    </ul>
+
+                    {session.status === "waiting" && (
+                      <div className="action-row">
+                        <p>Peli voidaan aloittaa, kun mukana on vähintään 2 pelaajaa.</p>
+                        <button type="button" onClick={handleClearPlayers}>
+                          Tyhjennä pelaajat
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleStartGame}
+                          disabled={session.players.length < 2}
+                        >
+                          Aloita peli
+                        </button>
+                      </div>
+                    )}
+
+                    {session.status === "playing" && (
+                      <QuizForm
+                        players={session.players}
+                        currentUserId={user.uid}
+                        onSubmitGuess={handleSubmitGuess}
+                        currentProduct={session.currentProduct}
+                        correctPrice={session.correctPrice}
+                        onNextRound={handleNextRound}
+                      />
+                    )}
+
+                    {session.status === "finished" && (
+                      <div className="card card-success">
+                        <h2>Peli päättyi</h2>
+                        <p>
+                          Voittaja: <strong>{session.winnerCodename}</strong>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleResetGame}
+                          style={{ marginTop: "10px" }}
+                        >
+                          Aloita alusta
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "tuotteet" && <ProductCatalog />}
+        {activeTab === "raportit" && <ReportsPage />}
+      </main>
+
+      <footer className="site-footer">
+        <p>Hintavisa | DIG001AS3A-3007</p>
+      </footer>
     </div>
   );
 }

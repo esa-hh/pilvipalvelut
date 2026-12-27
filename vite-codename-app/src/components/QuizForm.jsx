@@ -20,7 +20,7 @@ export function QuizForm({
   if (!currentPlayer) {
     return (
       <div className="card">
-        <p>Et ole mukana tällä kierroksella (seuraat peliä katsojana).</p>
+        <p>Et ole mukana tällä kierroksella (katsojatila).</p>
       </div>
     );
   }
@@ -37,23 +37,29 @@ export function QuizForm({
 
   return (
     <div className="quiz-card card">
-      <h2>Arvaa tuotteen hinta</h2>
-      <p>Tuote: <strong>{currentProduct.title}</strong></p>
+      <h2>Arvaa laitteen hinta</h2>
+      <p>
+        <strong>{currentProduct.title}</strong>
+        {currentProduct.brand ? ` (${currentProduct.brand})` : ""}
+      </p>
+      {currentProduct.description && (
+        <p className="quiz-desc">{currentProduct.description}</p>
+      )}
       {currentProduct.thumbnail && (
         <img
           src={currentProduct.thumbnail}
           alt={currentProduct.title}
-          width="160"
-          style={{ borderRadius: "6px", marginBottom: "15px" }}
+          className="quiz-img"
         />
       )}
 
       {hasGuessed ? (
         <p className="info-text">
-          Olet lähettänyt arvauksen: {Number(currentPlayer?.guess).toFixed(2)} € (odotetaan muita)
+          Arvaus lähetetty: {Number(currentPlayer.guess).toFixed(2)} € (odotetaan muita)
         </p>
       ) : (
         <form
+          className="guess-form"
           onSubmit={(event) => {
             event.preventDefault();
             onSubmitGuess(Number(guess));
@@ -63,23 +69,23 @@ export function QuizForm({
           <label htmlFor="guess-input" className="field-label">
             Arvaa hinta (€)
           </label>
-          <input
-            id="guess-input"
-            type="number"
-            min="0"
-            step="0.01"
-            value={guess}
-            onChange={(event) => setGuess(event.target.value)}
-            placeholder="esim. 19.99"
-            required
-            style={{ padding: "8px", marginRight: "10px", width: "150px" }}
-          />
-          <button type="submit" style={{ padding: "8px 16px", cursor: "pointer" }}>
-            Lähetä arvaus
-          </button>
+          <div className="guess-row">
+            <input
+              id="guess-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={guess}
+              onChange={(event) => setGuess(event.target.value)}
+              placeholder="esim. 899"
+              required
+            />
+            <button type="submit">Lähetä arvaus</button>
+          </div>
         </form>
       )}
     </div>
   );
 }
+
 export default QuizForm;

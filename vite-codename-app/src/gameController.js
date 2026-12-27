@@ -1,4 +1,5 @@
 import { saveSession, getSession } from "./gameSessionService";
+import { fetchRandomTechProduct } from "./productService";
 
 const roundToTwo = (value) =>
   Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -7,7 +8,7 @@ export async function resetGame() {
   const session = await getSession();
   if (!session) return;
 
-  const resetSession = {
+  await saveSession({
     ...session,
     status: "waiting",
     currentRound: 1,
@@ -19,13 +20,13 @@ export async function resetGame() {
       score: 0,
       guess: null,
     })),
-  };
-  await saveSession(resetSession);
+  });
 }
 
 export async function clearPlayers() {
   const session = await getSession();
   if (!session) return;
+
   await saveSession({
     ...session,
     players: [],
@@ -37,7 +38,8 @@ export async function startGameIfPossible(session) {
   if (session.players.length < 2) {
     throw new Error("Peli vaatii vähintään 2 pelaajaa.");
   }
-  const product = await fetchRandomProduct();
+
+  const product = await fetchRandomTechProduct();
   await saveSession({
     ...session,
     status: "playing",
@@ -72,11 +74,15 @@ export async function submitGuess(uid, guess) {
   if (allGuessed) {
     const correctPrice = Number(session.currentProduct.price);
     const playersWithScores = updatedPlayers.map((player) => {
-      const difference = roundToTwo(Math.abs((player.guess ?? 0) - correctPrice));
-      const points = roundToTwo(Math.max(0, 100 - difference));
+      const guessValue = Number(player.guess ?? 0);
+      const difference = roundToTwo(Math.abs(guessValue - correctPrice));
+      // Prosenttipohjainen pistelasku toimii myös kalliimmilla läppäreillä
+      const errorPercent = correctPrice > 0 ? (difference / correctPrice) * 100 : 100;
+      const points = roundToTwo(Math.max(0, 100 - errorPercent));
+
       return {
         ...player,
-        score: roundToTwo((player.score ?? 0) + points),
+        score: roundToTwo(Number(player.score ?? 0) + points),
       };
     });
 
@@ -104,7 +110,7 @@ export async function nextRound() {
     return;
   }
 
-  const product = await fetchRandomProduct();
+  const product = await fetchRandomTechProduct(session.currentProduct?.id);
   await saveSession({
     ...session,
     currentRound: session.currentRound + 1,
@@ -115,15 +121,4 @@ export async function nextRound() {
       guess: null,
     })),
   });
-}
-
-async function fetchRandomProduct() {
-  const res = await fetch("https://dummyjson.com/products");
-  if (!res.ok) {
-    throw new Error("Tuotteiden hakeminen epäonnistui.");
-  }
-  const data = await res.json();
-  const products = data.products;
-  const randomIndex = Math.floor(Math.random() * products.length);
-  return products[randomIndex];
 }
